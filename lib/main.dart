@@ -98,16 +98,16 @@ Future<void> makePdf(BuildContext context,DateTime selected,_Summary s,List<_Mem
   final deposits=s.entries.where((e)=>e['kind']=='deposit').toList();
   final baz=s.entries.where((e)=>e['kind']=='bazar').toList();
   final extras=s.entries.where((e)=>e['kind']=='extra').toList();
-  final mealRows=s.entries.where((e)=>e['kind']=='meal').toList();
+  String pdfMoney(num n) => n.toStringAsFixed(2);
   String memberName(dynamic id){final m=s.members.where((x)=>x['id']==id).toList();return m.isEmpty?'Removed member':m.first['name'].toString();}
-  String settlement(_MemberRecord r){if(r.balance< -0.005)return '${r.name} has to pay ${money(-r.balance)}';if(r.balance>0.005)return '${r.name} will receive ${money(r.balance)}';return '${r.name} is settled';}
+  String settlement(_MemberRecord r){if(r.balance< -0.005)return '${r.name} has to pay ${pdfMoney(-r.balance)}';if(r.balance>0.005)return '${r.name} will receive ${pdfMoney(r.balance)}';return '${r.name} is settled';}
   pw.Widget heading(String text)=>pw.Padding(padding:const pw.EdgeInsets.only(top:18,bottom:8),child:pw.Text(text,style:pw.TextStyle(fontSize:13,fontWeight:pw.FontWeight.bold,color:PdfColors.teal800)));
   pw.Widget infoCard(String label,String value)=>pw.Container(padding:const pw.EdgeInsets.all(10),decoration:pw.BoxDecoration(color:PdfColors.teal50,border:pw.Border.all(color:PdfColors.teal100),borderRadius:pw.BorderRadius.circular(6)),child:pw.Column(crossAxisAlignment:pw.CrossAxisAlignment.start,children:[pw.Text(label,style:pw.TextStyle(fontSize:8,color:PdfColors.grey700)),pw.SizedBox(height:4),pw.Text(value,style:pw.TextStyle(fontSize:11,fontWeight:pw.FontWeight.bold,color:PdfColors.teal900))]));
   pw.Widget dataTable(List<String> headers,List<List<String>> data,{Set<int> boldColumns=const <int>{}}){
     pw.Widget cell(String value,{bool header=false,bool bold=false,bool shaded=false})=>pw.Container(width:double.infinity,padding:const pw.EdgeInsets.symmetric(horizontal:7,vertical:6),color:header?PdfColors.teal800:(shaded?PdfColors.grey100:PdfColors.white),child:pw.Text(value,style:pw.TextStyle(fontSize:8,color:header?PdfColors.white:PdfColors.grey900,fontWeight:header||bold?pw.FontWeight.bold:pw.FontWeight.normal)));
     return pw.Table(border:pw.TableBorder.all(color:PdfColors.grey300,width:.5),children:[pw.TableRow(children:[for(final h in headers)cell(h,header:true)]),for(var ri=0;ri<data.length;ri++)pw.TableRow(children:[for(var ci=0;ci<data[ri].length;ci++)cell(data[ri][ci],bold:boldColumns.contains(ci),shaded:ri.isOdd)])]);
   }
-  final depositTotals=s.members.map((m){final id=m['id'] as int;return [m['name'].toString(),money(s.sumFor('deposit',id))];}).toList();
+  final depositTotals=s.members.map((m){final id=m['id'] as int;return [m['name'].toString(),pdfMoney(s.sumFor('deposit',id))];}).toList();
   doc.addPage(pw.MultiPage(
     pageFormat:PdfPageFormat.a4,
     margin:const pw.EdgeInsets.fromLTRB(32,34,32,38),
@@ -116,19 +116,17 @@ Future<void> makePdf(BuildContext context,DateTime selected,_Summary s,List<_Mem
     build:(ctx)=>[
       pw.Container(width:double.infinity,padding:const pw.EdgeInsets.all(18),decoration:pw.BoxDecoration(color:PdfColors.teal800,borderRadius:pw.BorderRadius.circular(8)),child:pw.Column(crossAxisAlignment:pw.CrossAxisAlignment.start,children:[pw.Text('MEAL MANAGEMENT SYSTEM',style:pw.TextStyle(fontSize:9,color:PdfColors.teal100,fontWeight:pw.FontWeight.bold,letterSpacing:1.2)),pw.SizedBox(height:7),pw.Text('Monthly Financial Report',style:pw.TextStyle(fontSize:22,color:PdfColors.white,fontWeight:pw.FontWeight.bold)),pw.SizedBox(height:4),pw.Text(fmt,style:pw.TextStyle(fontSize:12,color:PdfColors.white))])),
       pw.SizedBox(height:14),
-      pw.Table(children:[pw.TableRow(children:[pw.Padding(padding:const pw.EdgeInsets.only(right:5,bottom:6),child:infoCard('TOTAL DEPOSITS',money(s.deposits))),pw.Padding(padding:const pw.EdgeInsets.only(left:5,bottom:6),child:infoCard('TOTAL BAZAR',money(s.bazar)))]),pw.TableRow(children:[pw.Padding(padding:const pw.EdgeInsets.only(right:5,bottom:6),child:infoCard('EXTRAS / BIBID',money(s.extras))),pw.Padding(padding:const pw.EdgeInsets.only(left:5,bottom:6),child:infoCard('MEAL RATE',money(s.rate)))]),pw.TableRow(children:[pw.Padding(padding:const pw.EdgeInsets.only(right:5),child:infoCard('TOTAL MEALS',s.meals.toStringAsFixed(1))),pw.Padding(padding:const pw.EdgeInsets.only(left:5),child:infoCard('REMAINING MONEY',money(s.deposits-s.bazar-s.extras)))])]),
+      pw.Table(children:[pw.TableRow(children:[pw.Padding(padding:const pw.EdgeInsets.only(right:5,bottom:6),child:infoCard('TOTAL DEPOSITS',pdfMoney(s.deposits))),pw.Padding(padding:const pw.EdgeInsets.only(left:5,bottom:6),child:infoCard('TOTAL BAZAR',pdfMoney(s.bazar)))]),pw.TableRow(children:[pw.Padding(padding:const pw.EdgeInsets.only(right:5,bottom:6),child:infoCard('EXTRAS / BIBID',pdfMoney(s.extras))),pw.Padding(padding:const pw.EdgeInsets.only(left:5,bottom:6),child:infoCard('MEAL RATE',pdfMoney(s.rate)))]),pw.TableRow(children:[pw.Padding(padding:const pw.EdgeInsets.only(right:5),child:infoCard('TOTAL MEALS',s.meals.toStringAsFixed(1))),pw.Padding(padding:const pw.EdgeInsets.only(left:5),child:infoCard('REMAINING MONEY',pdfMoney(s.deposits-s.bazar-s.extras)))])]),
       heading('INDIVIDUAL TOTAL DEPOSITS'),
       dataTable(['Member','Total deposited'],depositTotals,boldColumns:{1}),
       heading('DEPOSIT TRANSACTIONS'),
-      dataTable(['Date','Member','Amount'],deposits.map((e)=>[dateText(e['date']),memberName(e['member_id']),money((e['amount'] as num).toDouble())]).toList(),boldColumns:{2}),
-      heading('MEAL DETAILS'),
-      dataTable(['Date','Member','Meals'],mealRows.map((e)=>[dateText(e['date']),memberName(e['member_id']),(e['amount'] as num).toString()]).toList(),boldColumns:{2}),
+      dataTable(['Date','Member','Amount'],deposits.map((e)=>[dateText(e['date']),memberName(e['member_id']),pdfMoney((e['amount'] as num).toDouble())]).toList(),boldColumns:{2}),
       heading('BAZAR DETAILS'),
-      dataTable(['Date','Description','Amount'],baz.map((e)=>[dateText(e['date']),e['title'].toString(),money((e['amount'] as num).toDouble())]).toList(),boldColumns:{2}),
+      dataTable(['Date','Description','Amount'],baz.map((e)=>[dateText(e['date']),e['title'].toString(),pdfMoney((e['amount'] as num).toDouble())]).toList(),boldColumns:{2}),
       heading('EXTRAS / BIBID DETAILS'),
-      dataTable(['Date','Item','Amount'],extras.map((e)=>[dateText(e['date']),e['title'].toString(),money((e['amount'] as num).toDouble())]).toList(),boldColumns:{2}),
+      dataTable(['Date','Item','Amount'],extras.map((e)=>[dateText(e['date']),e['title'].toString(),pdfMoney((e['amount'] as num).toDouble())]).toList(),boldColumns:{2}),
       heading('MONTHLY SETTLEMENT'),
-      dataTable(['Member','Deposit','Meals','Meal cost','Bibid share','Balance / settlement'],rows.map((r)=>[r.name,money(r.deposit),r.meals.toStringAsFixed(1),money(r.cost),money(r.share),settlement(r)]).toList(),boldColumns:{1,3,4,5}),
+      dataTable(['Member','Deposit','Meals','Meal cost','Bibid share','Balance / settlement'],rows.map((r)=>[r.name,pdfMoney(r.deposit),r.meals.toStringAsFixed(1),pdfMoney(r.cost),pdfMoney(r.share),settlement(r)]).toList(),boldColumns:{1,3,4,5}),
       pw.SizedBox(height:10),
       pw.Container(width:double.infinity,padding:const pw.EdgeInsets.all(10),decoration:pw.BoxDecoration(color:PdfColors.grey100,borderRadius:pw.BorderRadius.circular(6)),child:pw.Column(crossAxisAlignment:pw.CrossAxisAlignment.start,children:[pw.Text('Calculation notes',style:pw.TextStyle(fontSize:9,fontWeight:pw.FontWeight.bold)),pw.SizedBox(height:4),pw.Text('Meal cost = member meals × meal rate. Bibid share = total extras ÷ number of members. Balance = deposit − meal cost − Bibid share. Negative balance means the member has to pay.',style:const pw.TextStyle(fontSize:8,color:PdfColors.grey800))]) )
     ]
