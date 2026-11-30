@@ -1,0 +1,6 @@
+Add this under the existing flutter: section in pubspec.yaml:
+
+  assets:
+    - assets/mms_logo.png
+
+If an assets: section already exists, only add the - assets/mms_logo.png line under it.
